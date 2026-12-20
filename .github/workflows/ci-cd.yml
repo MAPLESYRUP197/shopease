@@ -77,12 +77,13 @@ jobs:
 
       - name: Scan API image for critical vulnerabilities
         if: github.event_name == 'push'
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: ${{ steps.vars.outputs.image_prefix }}-api:${{ github.sha }}
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker pull ${{ steps.vars.outputs.image_prefix }}-api:${{ github.sha }}
+          docker run --rm aquasec/trivy:latest image \
+            --severity CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            ${{ steps.vars.outputs.image_prefix }}-api:${{ github.sha }}
 
   integration:
     name: Integration test (frontend + API + database)
