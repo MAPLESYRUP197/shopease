@@ -15,6 +15,7 @@ import { UsersModule } from './users/users.module';
       username: process.env.DB_USER ?? 'shopease',
       password: process.env.DB_PASSWORD ?? 'shopease',
       database: process.env.DB_NAME ?? 'shopease',
+      ssl: process.env.DB_SSL === 'true',
       autoLoadEntities: true,
       // Schema is created automatically in dev/compose; use migrations for real production schemas
       synchronize: process.env.DB_SYNC === 'true',
