@@ -110,28 +110,18 @@ jobs:
         run: docker compose down -v
 
   deploy:
-    name: Deploy to server
+     name: Deploy to Render
     needs: [docker, integration]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: GHCR_PULL_TOKEN
-          script: |
-            set -e
-            cd /opt/shopease
-            git pull --ff-only origin main
-            export IMAGE_PREFIX=${{ needs.docker.outputs.image_prefix }}
-            export IMAGE_TAG=${{ github.sha }}
-            echo "$GHCR_PULL_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose pull
-            docker compose up -d
-            docker image prune -f
-        env:
-          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
+  env:
+      API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+      WEB_HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+      PREFIX: ${{ needs.docker.outputs.image_prefix }}
+      steps:
+      - name: Deploy API
+        if: env.API_HOOK != ''
+        run: curl -fsS "$API_HOOK&imgURL=$(printf '%s' "$PREFIX-api:$GITHUB_SHA" | jq -sRr @uri)"
+      - name: Deploy web
+        if: env.WEB_HOOK != ''
+        run: curl -fsS "$WEB_HOOK&imgURL=$(printf '%s' "$PREFIX-web:$GITHUB_SHA" | jq -sRr @uri)"
